@@ -24,6 +24,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -52,6 +53,7 @@ export type Database = {
           reason: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           blocked_at?: string
           blocked_by: string
@@ -82,6 +84,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           specialty: string | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           certification?: string | null
