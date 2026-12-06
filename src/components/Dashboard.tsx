@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { type AuthUser, logoutUser } from '../lib/auth';
-import { type Member, updateMember } from '../lib/data';
+import { type Member, updateMyLevel } from '../lib/data';
 import { MemberManager } from './MemberManager';
 import { CoachPanel } from './CoachPanel';
 import { MuscleCarousel } from './MuscleCarousel';
@@ -37,11 +37,15 @@ export function Dashboard({ user, onLogout, addToast }: DashboardProps) {
     setLevelChangeWarn(true);
   };
 
-  const confirmLevelChange = () => {
+  const confirmLevelChange = async () => {
     if (pendingLevel) {
-      updateMember(user.id, { level: pendingLevel });
-      setUserLevel(pendingLevel);
-      addToast(`✅ Nivel actualizado a ${pendingLevel}`, 'success');
+      const { error } = await updateMyLevel(user.id, pendingLevel);
+      if (error) {
+        addToast('No se pudo guardar tu nivel: ' + error, 'error');
+      } else {
+        setUserLevel(pendingLevel);
+        addToast(`✅ Nivel actualizado a ${pendingLevel}`, 'success');
+      }
     }
     setLevelChangeWarn(false);
     setPendingLevel(null);

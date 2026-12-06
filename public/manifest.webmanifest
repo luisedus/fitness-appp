@@ -1,11 +1,19 @@
 {
+  "id": "/",
   "name": "GYMBRO'S",
   "short_name": "GYMBRO'S",
+  "description": "Rutinas por nivel, socios y coaches de tu gimnasio. Instalable y con consulta sin conexión.",
+  "lang": "es-MX",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#141414",
   "theme_color": "#141414",
+  "categories": ["health", "fitness", "lifestyle"],
   "icons": [
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

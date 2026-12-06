@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { type Routine, getRoutines, addRoutine, deleteRoutine, updateRoutine } from '../lib/data';
+import { type Routine, fetchRoutines, createRoutine, editRoutine, removeRoutine } from '../lib/data';
 import { type AuthUser } from '../lib/auth';
 import { checkRoutineProfanity } from '../lib/profanity';
 
@@ -32,7 +32,10 @@ const EXERCISE_SUGGESTIONS: Record<string, string[]> = {
 };
 
 export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '' }: CoachPanelProps) {
-  const [routines, setRoutines] = useState<Routine[]>(getRoutines);
+  const [routines, setRoutines] = useState<Routine[]>([]);
+  const [loadingRoutines, setLoadingRoutines] = useState(true);
+  const [offlineData, setOfflineData] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -50,7 +53,14 @@ export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '
   const [form, setForm] = useState(emptyForm);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  const refresh = () => setRoutines(getRoutines());
+  const refresh = useCallback(async () => {
+    const { routines: list, fromCache } = await fetchRoutines();
+    setRoutines(list);
+    setOfflineData(fromCache);
+    setLoadingRoutines(false);
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const sorted = useMemo(() => {
     let list = [...routines];
@@ -90,7 +100,7 @@ export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '
     return errs;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs = validateForm();
     if (Object.keys(errs).length) { setFormErrors(errs); return; }
@@ -103,14 +113,17 @@ export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '
       addToast('🚫 No se permite lenguaje ofensivo en las rutinas.', 'error');
       return;
     }
-    if (editingId) {
-      updateRoutine(editingId, { title: form.title, description: form.description, level: form.level, gender: form.gender, exercises });
-      addToast('✏️ ¡Rutina actualizada!', 'success');
-    } else {
-      addRoutine({ coachId: user.id, coachName: user.name, title: form.title, description: form.description, level: form.level, gender: form.gender, exercises });
-      addToast('🏋️ ¡Rutina publicada exitosamente!', 'success');
+    setSaving(true);
+    const result = editingId
+      ? await editRoutine(editingId, { title: form.title.trim(), description: form.description.trim(), level: form.level, gender: form.gender, exercises })
+      : await createRoutine({ coachId: user.id, coachName: user.name, title: form.title, description: form.description, level: form.level, gender: form.gender, exercises });
+    setSaving(false);
+    if (result.error) {
+      addToast('No se pudo guardar la rutina: ' + result.error, 'error');
+      return;
     }
-    refresh();
+    addToast(editingId ? '✏️ ¡Rutina actualizada!' : '🏋️ ¡Rutina publicada exitosamente!', 'success');
+    await refresh();
     setShowForm(false);
     setEditingId(null);
     setForm(emptyForm);
@@ -124,10 +137,14 @@ export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '
     setFormErrors({});
   };
 
-  const handleDelete = (id: string) => {
-    deleteRoutine(id);
-    refresh();
+  const handleDelete = async (id: string) => {
+    const { error } = await removeRoutine(id);
     setConfirmDeleteId(null);
+    if (error) {
+      addToast('No se pudo eliminar la rutina: ' + error, 'error');
+      return;
+    }
+    await refresh();
     addToast('🗑️ Rutina eliminada.', 'info');
   };
 
@@ -154,6 +171,11 @@ export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '
             {sorted.length} rutina{sorted.length !== 1 ? 's' : ''} encontrada{sorted.length !== 1 ? 's' : ''}
             {activeSearch && <span style={{ color: 'hsl(var(--neon))', marginLeft: '0.4rem' }}>— "{activeSearch}"</span>}
           </p>
+          {offlineData && (
+            <p role="status" style={{ color: 'hsl(var(--smoke))', fontSize: '0.78rem', marginTop: '0.25rem' }}>
+              📴 Mostrando las rutinas guardadas en este dispositivo.
+            </p>
+          )}
         </div>
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
           <button className="btn-ghost" onClick={() => setSortAsc(a => !a)} style={{ fontSize: '0.8rem' }}>
@@ -368,8 +390,8 @@ export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '
                 )}
 
                 <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <button className="btn-neon" type="submit">
-                    {editingId ? 'GUARDAR CAMBIOS' : 'PUBLICAR RUTINA'}
+                  <button className="btn-neon" type="submit" disabled={saving}>
+                    {saving ? 'GUARDANDO…' : editingId ? 'GUARDAR CAMBIOS' : 'PUBLICAR RUTINA'}
                   </button>
                   <button type="button" className="btn-ghost" onClick={() => { setShowForm(false); setEditingId(null); setForm(emptyForm); setFormErrors({}); }}>
                     Cancelar
@@ -406,7 +428,9 @@ export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '
             </>
           ) : (
             <p style={{ color: 'hsl(var(--smoke))' }}>
-              No hay rutinas publicadas aún. {isCoach ? '¡Crea la primera!' : ''}
+              {loadingRoutines
+                ? 'Cargando rutinas…'
+                : <>No hay rutinas publicadas aún. {isCoach ? '¡Crea la primera!' : ''}</>}
             </p>
           )}
         </motion.div>
@@ -461,7 +485,7 @@ export function CoachPanel({ user, addToast, globalSearch = '', muscleFilter = '
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.72rem', color: 'hsl(var(--smoke))' }}>📅 {r.createdAt}</span>
-                  {isCoach && (
+                  {isCoach && r.coachId === user.id && (
                     <div style={{ display: 'flex', gap: '0.4rem' }}>
                       <button className="btn-edit" onClick={() => handleEdit(r)}>Editar</button>
                       <button className="btn-danger" onClick={() => setConfirmDeleteId(r.id)}>Eliminar</button>

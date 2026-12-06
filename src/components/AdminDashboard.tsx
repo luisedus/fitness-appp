@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { type AuthUser, logoutUser, logActivity } from '../lib/auth';
+import { RoutineModeration } from './RoutineModeration';
 
 interface AdminDashboardProps {
   user: AuthUser;
@@ -350,11 +351,7 @@ export function AdminDashboard({ user, onLogout, addToast }: AdminDashboardProps
             {/* CONTENT TAB */}
             {tab === 'content' && (
               <motion.div key="content" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                <div style={{ textAlign: 'center', padding: '3rem', color: 'hsl(var(--smoke))' }}>
-                  <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📋</div>
-                  <p style={{ fontSize: '1rem', marginBottom: '0.5rem' }}>Gestión de contenido</p>
-                  <p style={{ fontSize: '0.85rem' }}>Las rutinas se gestionan desde localStorage. El admin puede ver y administrar todo el contenido desde la pestaña de Usuarios.</p>
-                </div>
+                <RoutineModeration adminId={user.id} addToast={addToast} />
               </motion.div>
             )}
 

@@ -81,7 +81,7 @@ export function RobotVerify({ onVerified }: RobotVerifyProps) {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 0.5 }}>
         <span style={{ fontSize: '1.2rem' }}>🔒</span>
-        <span style={{ fontSize: '0.6rem', color: 'hsl(var(--smoke))' }}>reCAPTCHA</span>
+        <span style={{ fontSize: '0.6rem', color: 'hsl(var(--smoke))' }}>Anti-robot</span>
       </div>
 
       {showPuzzle && (

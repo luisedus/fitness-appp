@@ -41,10 +41,14 @@ export function checkProfanity(text: string): ProfanityResult {
   const normalized = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const detected: string[] = [];
 
+  // Se compara por palabra completa (y su plural simple). Con includes() se bloqueaban
+  // palabras legítimas como "músculo" (contiene "culo") o "computadora" (contiene "puta").
+  const tokens = new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
+
   for (let i = 0; i < ALL_BAD_WORDS.length; i++) {
     const word = ALL_BAD_WORDS[i];
     const normalizedWord = word.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if (normalized.includes(normalizedWord)) {
+    if (tokens.has(normalizedWord) || tokens.has(normalizedWord + 's')) {
       detected.push(word);
     }
   }

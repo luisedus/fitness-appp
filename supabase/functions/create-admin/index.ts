@@ -17,7 +17,15 @@ Deno.serve(async (req) => {
     );
 
     const email = "admin@admin.com";
-    const password = "123456";
+    // La contraseña ya no está escrita en el código: se define como secreto de la función
+    // (Supabase → Edge Functions → Secrets → ADMIN_PASSWORD).
+    const password = Deno.env.get("ADMIN_PASSWORD");
+    if (!password || password.length < 12) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Configura el secreto ADMIN_PASSWORD (mínimo 12 caracteres)." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     // Check if admin exists
     const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();

@@ -70,6 +70,46 @@ export type Database = {
         }
         Relationships: []
       }
+      routines: {
+        Row: {
+          coach_id: string | null
+          coach_name: string
+          created_at: string
+          description: string
+          exercises: string[]
+          gender: string
+          id: string
+          level: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id?: string | null
+          coach_name: string
+          created_at?: string
+          description: string
+          exercises: string[]
+          gender?: string
+          id?: string
+          level: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          coach_id?: string | null
+          coach_name?: string
+          created_at?: string
+          description?: string
+          exercises?: string[]
+          gender?: string
+          id?: string
+          level?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           age: number | null
@@ -119,6 +159,7 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_coach: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "coach" | "member" | "admin"

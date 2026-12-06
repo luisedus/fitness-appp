@@ -1,73 +1,64 @@
-# Welcome to your Lovable project
+# GYMBRO'S — PWA para gimnasios
 
-## Project info
+Aplicación web progresiva (instalable en el teléfono) para que los **socios** de un gimnasio entrenen con rutinas de su nivel, los **coaches** publiquen y mantengan esas rutinas y el **administrador** modere el contenido y los usuarios.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+- Publicada en: https://fitness-appp1.lovable.app
+- Proyecto final de *Desarrollo Móvil Integral* — UTAGS, IDGS-10 (septiembre–diciembre 2026)
+- Autor: Luis Eduardo Ruíz Muro
 
-## How can I edit this code?
+## Funciones
 
-There are several ways of editing your application.
+| Rol | Qué puede hacer |
+|---|---|
+| Visitante | Registrarse (con aviso de privacidad), ver la distancia al gimnasio con GPS, instalar la app |
+| Socio | Explorar rutinas por músculo / nivel / género, cambiar su nivel |
+| Coach | Crear, editar y eliminar **sus** rutinas; ver socios |
+| Administrador | Gestionar usuarios y bloqueos, moderar rutinas, ver la bitácora de actividad |
 
-**Use Lovable**
+## Tecnologías
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+React 18 · TypeScript · Vite · Tailwind CSS · shadcn/ui · React Router · Supabase (Auth, PostgreSQL con RLS, Edge Functions) · vite-plugin-pwa (Workbox) · Vitest.
 
-Changes made via Lovable will be committed automatically to this repo.
+## Arquitectura
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```
+Dispositivo (PWA)            Supabase (nube)                  Terceros
+React + service worker  ──►  Auth · API REST · PostgreSQL ──► Google Maps, WhatsApp
+copia local de rutinas       RLS por rol · Edge Functions     Geolocation API (navegador)
 ```
 
-**Edit a file directly in GitHub**
+- `src/pages`, `src/components`: interfaz.
+- `src/lib/auth.ts`: fachada de autenticación y perfiles.
+- `src/lib/data.ts`: acceso a rutinas en Supabase con copia local para uso sin conexión.
+- `src/lib/geo.ts`: distancia al gimnasio (el permiso de GPS solo se pide al tocar el botón).
+- `supabase/migrations`: esquema y políticas RLS. `supabase/functions`: funciones edge.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Ejecutar en local
 
-**Use GitHub Codespaces**
+```sh
+npm install
+npm run dev        # http://localhost:8080
+npm run test       # pruebas (Vitest)
+npm run build      # compilación de producción con service worker
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Variables en `.env` (las crea Lovable): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`.
 
-## What technologies are used for this project?
+## Base de datos
 
-This project is built with:
+Aplica las migraciones de `supabase/migrations` en orden. La última (`20261204120000_routines_cloud_and_hardening.sql`):
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+1. crea la tabla `routines` con RLS (el coach solo escribe sus rutinas; el administrador modera),
+2. impide registrarse con el rol `admin`,
+3. agrega un trigger contra cambios de rol por parte de usuarios que no son administrador,
+4. permite que cada usuario actualice su propio perfil (nivel).
 
-## How can I deploy this project?
+Para crear el administrador, define el secreto `ADMIN_PASSWORD` (mínimo 12 caracteres) en Supabase → Edge Functions → Secrets y llama a la función `create-admin`.
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## Permisos móviles
 
-## Can I connect a custom domain to my Lovable project?
+Solo se usa **ubicación (GPS)**, de forma opcional y bajo demanda. No se usan cámara, micrófono, contactos, SMS ni llamadas. Ver la documentación del proyecto, sección 11.
 
-Yes, you can!
+## Versionamiento
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+Git + Conventional Commits + SemVer. Versión actual: **1.0.0**.
