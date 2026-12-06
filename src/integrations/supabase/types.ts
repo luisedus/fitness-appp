@@ -70,46 +70,6 @@ export type Database = {
         }
         Relationships: []
       }
-      routines: {
-        Row: {
-          coach_id: string | null
-          coach_name: string
-          created_at: string
-          description: string
-          exercises: string[]
-          gender: string
-          id: string
-          level: string
-          title: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          coach_id?: string | null
-          coach_name: string
-          created_at?: string
-          description: string
-          exercises: string[]
-          gender?: string
-          id?: string
-          level: string
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          coach_id?: string | null
-          coach_name?: string
-          created_at?: string
-          description?: string
-          exercises?: string[]
-          gender?: string
-          id?: string
-          level?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           age: number | null
@@ -150,6 +110,46 @@ export type Database = {
           name?: string
           role?: Database["public"]["Enums"]["app_role"]
           specialty?: string | null
+        }
+        Relationships: []
+      }
+      routines: {
+        Row: {
+          coach_id: string | null
+          coach_name: string
+          created_at: string
+          description: string
+          exercises: string[]
+          gender: string
+          id: string
+          level: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id?: string | null
+          coach_name: string
+          created_at?: string
+          description: string
+          exercises: string[]
+          gender?: string
+          id?: string
+          level: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          coach_id?: string | null
+          coach_name?: string
+          created_at?: string
+          description?: string
+          exercises?: string[]
+          gender?: string
+          id?: string
+          level?: string
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
