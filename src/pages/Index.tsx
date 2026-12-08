@@ -25,12 +25,18 @@ const Index = () => {
       }
     });
 
-    getSession().then((session) => {
-      setUser(session);
-      setLoading(false);
-    });
+    getSession()
+      .then((session) => setUser(session))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
 
-    return () => subscription.unsubscribe();
+    // Red de seguridad: si algo tarda demasiado, se muestra el login en vez de quedarse cargando.
+    const timeout = setTimeout(() => setLoading(false), 6000);
+
+    return () => {
+      clearTimeout(timeout);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleLogin = async () => {

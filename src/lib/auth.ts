@@ -184,17 +184,25 @@ export async function changePassword(newPassword: string): Promise<{ success: bo
 }
 
 // ─── Session ────────────────────────────────
-export async function getSession(): Promise<AuthUser | null> {
-  const { data: { session } } = await supabase.auth.getSession();
+async function userFromSession(session: { user: { id: string; email?: string | null; user_metadata?: any } } | null): Promise<AuthUser | null> {
   if (!session?.user) return null;
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', session.user.id)
-    .single();
-
+  let profile: any = null;
+  try {
+    const { data } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+    profile = data;
+  } catch {
+    // Sin red o error al leer el perfil: se entra con los datos de la sesión.
+  }
   return buildAuthUser(session.user.id, session.user.email || '', profile, session.user.user_metadata);
+}
+
+export async function getSession(): Promise<AuthUser | null> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    return await userFromSession(session);
+  } catch {
+    return null;
+  }
 }
 
 export async function logoutUser() {
@@ -202,17 +210,11 @@ export async function logoutUser() {
 }
 
 export function onAuthStateChange(callback: (user: AuthUser | null) => void) {
-  return supabase.auth.onAuthStateChange(async (_event, session) => {
-    if (session?.user) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', session.user.id)
-        .single();
-
-      callback(buildAuthUser(session.user.id, session.user.email || '', profile, session.user.user_metadata));
-    } else {
-      callback(null);
-    }
+  return supabase.auth.onAuthStateChange((_event, session) => {
+    // No se hacen consultas a Supabase dentro de este callback: puede bloquear
+    // getSession() y dejar la app en "Cargando". Se difiere con setTimeout.
+    setTimeout(() => {
+      userFromSession(session).then(callback).catch(() => callback(null));
+    }, 0);
   });
 }
