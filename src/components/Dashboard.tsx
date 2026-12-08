@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { type AuthUser, logoutUser } from '../lib/auth';
 import { type Member, updateMyLevel } from '../lib/data';
@@ -6,6 +6,8 @@ import { MemberManager } from './MemberManager';
 import { CoachPanel } from './CoachPanel';
 import { MuscleCarousel } from './MuscleCarousel';
 import { UserSettings } from './UserSettings';
+import { AvatarPicker } from './AvatarPicker';
+import { getCachedAvatar, loadAvatar } from '../lib/avatar';
 
 interface DashboardProps {
   user: AuthUser;
@@ -26,6 +28,9 @@ export function Dashboard({ user, onLogout, addToast }: DashboardProps) {
   const [userLevel, setUserLevel] = useState<Member['level']>((user.level as Member['level']) || 'Principiante');
   const [muscleFilter, setMuscleFilter] = useState('');
   const [currentUser, setCurrentUser] = useState<AuthUser>(user);
+  const [avatar, setAvatar] = useState<string | null>(() => getCachedAvatar(user.id));
+  const [showAvatar, setShowAvatar] = useState(false);
+  useEffect(() => { void loadAvatar(user.id).then(setAvatar); }, [user.id]);
   const handleLogout = async () => {
     await logoutUser();
     addToast('Sesión cerrada. ¡Hasta pronto! 👋', 'info');
@@ -175,15 +180,23 @@ export function Dashboard({ user, onLogout, addToast }: DashboardProps) {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid hsl(var(--border))' }}>
-              <div style={{
-                width: '48px', height: '48px', borderRadius: '50%',
-                background: 'hsl(var(--neon) / 0.15)',
-                border: '2px solid hsl(var(--neon))',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '1.3rem', flexShrink: 0,
-              }}>
-                {isCoach ? '🎯' : '🏋️'}
-              </div>
+              <button
+                type="button"
+                aria-label="Cambiar foto de perfil"
+                title="Cambiar foto"
+                onClick={() => { setShowAvatar(true); setShowProfile(false); }}
+                style={{
+                  width: '48px', height: '48px', borderRadius: '50%', padding: 0, overflow: 'hidden',
+                  background: 'hsl(var(--neon) / 0.15)',
+                  border: '2px solid hsl(var(--neon))',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '1.3rem', flexShrink: 0, cursor: 'pointer',
+                }}
+              >
+                {avatar
+                  ? <img src={avatar} alt="Foto de perfil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  : (isCoach ? '🎯' : '🏋️')}
+              </button>
               <div>
                 <div style={{ fontWeight: '700', color: 'hsl(var(--foreground))' }}>{user.name}</div>
                 <div style={{ fontSize: '0.78rem', color: 'hsl(var(--neon))', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -256,6 +269,13 @@ export function Dashboard({ user, onLogout, addToast }: DashboardProps) {
               >
                 ⚙️ Configuración
               </button>
+              <button
+                className="btn-edit"
+                style={{ flex: 1, textAlign: 'center', padding: '0.5rem', fontSize: '0.75rem' }}
+                onClick={() => { setShowAvatar(true); setShowProfile(false); }}
+              >
+                📷 Foto
+              </button>
             </div>
 
             <button
@@ -266,6 +286,13 @@ export function Dashboard({ user, onLogout, addToast }: DashboardProps) {
               Cerrar Sesión
             </button>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Foto de perfil: cámara y almacenamiento */}
+      <AnimatePresence>
+        {showAvatar && (
+          <AvatarPicker userId={user.id} current={avatar} onChange={setAvatar} onClose={() => setShowAvatar(false)} addToast={addToast} />
         )}
       </AnimatePresence>
 
