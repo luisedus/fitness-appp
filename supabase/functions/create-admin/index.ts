@@ -11,6 +11,22 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Solo un administrador con sesión puede ejecutar esta función.
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const caller = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      { global: { headers: { Authorization: authHeader } } },
+    );
+    const { data: who } = await caller.auth.getUser();
+    const { data: isAdmin } = who?.user ? await caller.rpc("is_admin", { _user_id: who.user.id }) : { data: false };
+    if (!isAdmin) {
+      return new Response(JSON.stringify({ success: false, error: "No autorizado." }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -40,7 +56,7 @@ Deno.serve(async (req) => {
         role: "admin",
       }, { onConflict: "id" });
 
-      return new Response(JSON.stringify({ success: true, message: "Admin already exists", id: existing.id }), {
+      return new Response(JSON.stringify({ success: true, message: "Admin already exists" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -63,11 +79,11 @@ Deno.serve(async (req) => {
       role: "admin",
     }, { onConflict: "id" });
 
-    return new Response(JSON.stringify({ success: true, message: "Admin created", id: data.user.id }), {
+    return new Response(JSON.stringify({ success: true, message: "Admin created" }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ success: false, error: err.message }), {
+    return new Response(JSON.stringify({ success: false, error: "Error interno." }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

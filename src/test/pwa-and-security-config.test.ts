@@ -55,4 +55,24 @@ describe('secretos', () => {
     expect(fn).not.toMatch(/password\s*=\s*"123456"/);
     expect(fn).toMatch(/Deno\.env\.get\("ADMIN_PASSWORD"\)/);
   });
+
+  it('index.html define una política CSP sin scripts externos ni eval', () => {
+    const html = read('index.html');
+    expect(html).toContain('Content-Security-Policy');
+    expect(html).toMatch(/script-src 'self';/);
+    expect(html).not.toMatch(/unsafe-eval/);
+    expect(html).toMatch(/object-src 'none'/);
+  });
+
+  it('la función create-admin exige que quien la llama sea administrador', () => {
+    const fn = read('supabase/functions/create-admin/index.ts');
+    expect(fn).toContain('is_admin');
+    expect(fn).toContain('403');
+  });
+
+  it('existe la migración de endurecimiento (RPC revocadas y límites de tamaño)', () => {
+    const sql = read('supabase/migrations/20261207190000_pentest_hardening.sql');
+    expect(sql).toMatch(/REVOKE EXECUTE ON FUNCTION public\.handle_new_user/);
+    expect(sql).toMatch(/routines_title_len/);
+  });
 });
