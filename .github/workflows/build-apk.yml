@@ -1,0 +1,43 @@
+name: Compilar APK (Android)
+
+on:
+  push:
+    branches: [apk]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # package-lock.json apunta a un registro privado de Lovable, por eso se instala sin lockfile
+      - name: Instalar dependencias
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Pruebas automatizadas
+        run: npx vitest run
+
+      - name: Compilar la web y sincronizar con Android
+        run: |
+          npx vite build
+          npx cap sync android
+
+      - name: Compilar APK (debug)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GYMBROS-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

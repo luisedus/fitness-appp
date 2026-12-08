@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GYMBRO\'S</string>
+    <string name="title_activity_main">GYMBRO\'S</string>
+    <string name="package_name">com.gymbros.app</string>
+    <string name="custom_url_scheme">com.gymbros.app</string>
+</resources>

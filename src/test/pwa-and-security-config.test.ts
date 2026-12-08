@@ -75,4 +75,17 @@ describe('secretos', () => {
     expect(sql).toMatch(/REVOKE EXECUTE ON FUNCTION public\.handle_new_user/);
     expect(sql).toMatch(/routines_title_len/);
   });
+
+  it('el proyecto Android declara solo los permisos usados (internet, cámara y ubicación)', () => {
+    const m = read('android/app/src/main/AndroidManifest.xml');
+    const perms = [...m.matchAll(/uses-permission android:name="android\.permission\.(\w+)"/g)].map(x => x[1]).sort();
+    expect(perms).toEqual(['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'ACCESS_NETWORK_STATE', 'CAMERA', 'INTERNET']);
+    expect(m).not.toMatch(/RECORD_AUDIO|READ_CONTACTS|SEND_SMS|CALL_PHONE|READ_EXTERNAL_STORAGE/);
+  });
+
+  it('Capacitor empaqueta la compilación web (dist) con el mismo diseño y funciones', () => {
+    const cfg = JSON.parse(read('capacitor.config.json'));
+    expect(cfg.webDir).toBe('dist');
+    expect(cfg.appId).toBe('com.gymbros.app');
+  });
 });

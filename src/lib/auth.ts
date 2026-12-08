@@ -34,6 +34,13 @@ function buildAuthUser(id: string, email: string, profile: any, metadata: any): 
   };
 }
 
+// En el APK (Capacitor) el origen es https://localhost; los enlaces de los correos deben abrir el sitio publicado.
+const PUBLISHED_URL = 'https://fitness-appp1.lovable.app';
+export function getAppOrigin(): string {
+  const cap = (typeof window !== 'undefined' ? (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor : undefined);
+  return cap?.isNativePlatform?.() ? PUBLISHED_URL : window.location.origin;
+}
+
 // ─── Log activity ───────────────────────────
 export async function logActivity(userId: string, action: string, details?: string) {
   try {
@@ -81,7 +88,7 @@ export async function registerUser(data: {
         certification: data.certification,
         experience: data.experience,
       },
-      emailRedirectTo: window.location.origin,
+      emailRedirectTo: getAppOrigin(),
     },
   });
 
@@ -153,7 +160,7 @@ export async function resendVerificationEmail(email: string): Promise<{ success:
   const { error } = await supabase.auth.resend({
     type: 'signup',
     email,
-    options: { emailRedirectTo: window.location.origin },
+    options: { emailRedirectTo: getAppOrigin() },
   });
 
   if (error) return { success: false, message: error.message };
@@ -163,7 +170,7 @@ export async function resendVerificationEmail(email: string): Promise<{ success:
 // ─── Password Recovery ─────────────────────
 export async function sendPasswordReset(email: string): Promise<{ success: boolean; message: string }> {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/reset-password`,
+    redirectTo: `${getAppOrigin()}/reset-password`,
   });
 
   if (error) return { success: false, message: error.message };
